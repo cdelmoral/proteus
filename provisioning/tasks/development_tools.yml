@@ -128,6 +128,9 @@
 - name: Install standalone Claude Code and its public skills
   ansible.builtin.import_tasks: claude.yml
 
+- name: Install standalone Codex CLI
+  ansible.builtin.import_tasks: codex.yml
+
 - name: Link the Ubuntu fd command under its expected name
   ansible.builtin.file:
     src: /usr/bin/fdfind

@@ -1,0 +1,50 @@
+---
+- name: Require the supported Codex guest platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Linux'
+      - ansible_facts.architecture == 'aarch64'
+    fail_msg: Codex CLI Provisioning supports the Linux ARM64 guest only.
+
+- name: Install the verified standalone Codex package
+  become: true
+  block:
+    - name: Create the Codex release directory
+      ansible.builtin.file:
+        path: "{{ codex_install_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Download and verify the official Codex package
+      ansible.builtin.get_url:
+        url: "{{ codex_download_url }}"
+        dest: "{{ codex_install_dir }}.tar.gz"
+        checksum: "{{ codex_checksum }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Extract Codex and its companion binaries
+      ansible.builtin.unarchive:
+        src: "{{ codex_install_dir }}.tar.gz"
+        dest: "{{ codex_install_dir }}"
+        remote_src: true
+        owner: root
+        group: root
+
+- name: Verify the standalone Codex CLI
+  ansible.builtin.command:
+    argv:
+      - "{{ codex_install_dir }}/bin/codex"
+      - --version
+  changed_when: false
+
+- name: Expose Codex for interactive and background processes
+  ansible.builtin.file:
+    src: "{{ codex_install_dir }}/bin/codex"
+    dest: /usr/local/bin/codex
+    state: link
+    force: true
+  become: true

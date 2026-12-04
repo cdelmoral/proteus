@@ -47,6 +47,8 @@ if args[0] != 'shell':
 while args[1].startswith('--'):
     args.pop(1)
 environment = {**os.environ, 'HOME': os.environ['TEST_GUEST']}
+if 'TEST_GUEST_PATH' in os.environ:
+    environment['PATH'] = os.environ['TEST_GUEST_PATH']
 sys.exit(subprocess.call(args[2:], env=environment))
 """)
         self.write_command(self.guest / ".local/bin/mise", """
@@ -204,6 +206,75 @@ class EnrollmentTest(EnrollmentHarness):
                 self.assertEqual(status, 2)
                 self.assertIn("Usage:", output)
                 self.assertEqual(self.calls(), [])
+
+
+class CodexEnrollmentTest(EnrollmentHarness):
+    def setUp(self):
+        super().setUp()
+        self.codex = self.guest / ".local/bin/codex"
+        self.credential = self.guest / ".codex/auth.json"
+        self.environment["TEST_GUEST_PATH"] = f"{self.codex.parent}:/usr/bin:/bin"
+        self.write_command(self.codex, """
+import os, pathlib, sys
+home = pathlib.Path.home()
+assert pathlib.Path.cwd() == home.resolve()
+credential = home / '.codex/auth.json'
+if sys.argv[1:] == ['login', 'status']:
+    sys.exit(0 if credential.exists() else 1)
+assert sys.argv[1:] == ['login', '--device-auth']
+assert os.isatty(0) and os.isatty(1)
+if os.environ.get('TEST_CODEX_LOGIN_FAIL'):
+    sys.exit(1)
+if not os.environ.get('TEST_CODEX_MISSING_CREDENTIAL'):
+    credential.parent.mkdir(parents=True, exist_ok=True)
+    credential.write_text('guest-session')
+""")
+
+    def test_device_login_and_repeat_use_guest_credentials(self):
+        status, output = self.run_enroll("codex", "custom-instance")
+        self.assertEqual(status, 0, output)
+        self.assertIn("Enrolled Codex CLI in Lima instance 'custom-instance'", output)
+        self.assertEqual(self.credential.read_text(), "guest-session")
+        self.assertFalse((Path(self.environment["HOME"]) / ".codex").exists())
+        calls = self.calls()
+        self.assertEqual(len(calls), 5)
+        for call in calls[1:]:
+            self.assertIn("--start=false", call)
+            self.assertIn("custom-instance", call)
+        self.assertIn("--tty=true", calls[3])
+        self.assertIn("login --device-auth", calls[3][-1])
+        self.assertIn("--tty=false", calls[4])
+        self.assertIn("login status", calls[4][-1])
+
+        status, output = self.run_enroll("codex", TEST_CODEX_LOGIN_FAIL="1")
+        self.assertEqual(status, 0, output)
+        self.assertIn("already signed in", output)
+        repeat_calls = self.calls()[len(calls):]
+        self.assertEqual(len(repeat_calls), 3)
+        self.assertEqual(repeat_calls[0][-1], "proteus")
+
+    def test_reports_login_and_verification_failures(self):
+        for flag, message in (
+            ("TEST_CODEX_LOGIN_FAIL", "Enrollment failed"),
+            ("TEST_CODEX_MISSING_CREDENTIAL", "could not confirm authentication"),
+        ):
+            with self.subTest(flag=flag):
+                status, output = self.run_enroll("codex", **{flag: "1"})
+                self.assertEqual(status, 1, output)
+                self.assertIn(message, output)
+                self.assertNotIn("Enrolled", output)
+
+    def test_requires_terminal_and_guest_cli(self):
+        status, output = self.run_enroll("codex", terminal=False)
+        self.assertEqual(status, 1, output)
+        self.assertIn("requires an interactive terminal", output)
+        self.assertEqual(self.calls(), [])
+
+        self.codex.unlink()
+        status, output = self.run_enroll("codex")
+        self.assertEqual(status, 1, output)
+        self.assertIn("Run ./provision first", output)
+        self.assertEqual(len(self.calls()), 2)
 
 
 class GitHubEnrollmentTest(EnrollmentHarness):

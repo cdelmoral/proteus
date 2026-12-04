@@ -47,6 +47,16 @@ Enrollment requires terminal input and output; piping input or redirecting outpu
 
 Claude Code owns storage and renewal of the resulting VM-Local Credential. Using the host browser for authorization does not expose its cookies or credential store to the guest. Proteus does not copy a host Claude credential or capture the returned code. The credential persists across VM stops, is removed when the VM is deleted, and must be enrolled again after a rebuild. Run `./enroll claude` again when Claude Code requires a new login.
 
+## Codex
+
+After Provisioning, run `./enroll codex [instance-name]` from an interactive macOS terminal. The instance defaults to `proteus` and must already be running.
+
+Proteus runs `codex login --device-auth` inside the guest for ChatGPT sign-in. Open the URL that Codex prints in your macOS browser, enter the displayed code, and approve the sign-in. Enable device code authorization in your ChatGPT security settings first, or ask your workspace admin to enable it if your workspace manages the setting. The flow needs no callback port, API key, or 1Password.
+
+Enrollment preserves an existing login if `codex login status` reports credentials. It checks that status again after a new login; the check confirms that credentials are available locally and does not make a model request. To switch accounts or recover from a login that still appears locally but no longer works, run `codex logout` in the guest and enroll again.
+
+Codex stores and refreshes the VM-Local Credential using its configured credential store (`~/.codex/auth.json` by default). The guest login survives stops and Provisioning; enroll again after a rebuild. Use the same guest user and `CODEX_HOME`, if customized, when running Codex. See [Codex authentication](https://developers.openai.com/codex/auth/) for credential storage and account settings.
+
 ## T3 Code
 
 After Provisioning, run this command from an interactive macOS terminal:
@@ -57,7 +67,7 @@ After Provisioning, run this command from an interactive macOS terminal:
 
 On a fresh guest, Proteus runs `t3 connect --headless` using the standalone CLI directly. Accept T3's relay-client and background-service installation prompts. Open its authorization URL in your macOS browser, confirm the short code, and approve access. T3 completes authorization inside the guest without an OAuth callback port forward. It owns storage and renewal of the resulting VM-Local Credential; Proteus does not copy host T3 credentials or capture the authorization code. This is T3's documented [remote sign-in flow](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md#t3-connect).
 
-Enrollment requires terminal input and output and an already running, provisioned instance. It does not need 1Password or the configured GitHub credential source, and never changes the VM lifecycle. Provider Credential Enrollment is separate: run `./enroll claude` when using Claude through T3.
+Enrollment requires terminal input and output and an already running, provisioned instance. It does not need 1Password or the configured GitHub credential source, and never changes the VM lifecycle. Provider Credential Enrollment is separate: run `./enroll claude` or `./enroll codex` for the provider you use through T3.
 
 T3 installs a systemd user service with its own pinned runtime. Proteus enables lingering for the guest user when needed, using guest sudo only for that step. The server starts when the VM boots and continues after the guest shell closes. The VM must remain running and the Mac awake for availability. Manage the service as the normal guest user:
 
