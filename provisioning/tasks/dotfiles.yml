@@ -84,6 +84,7 @@
     - opencode
     - sf
     - twg
+    - sentry
     - pnpm
     - proteus-project-exec
   become: true
