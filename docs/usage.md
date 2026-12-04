@@ -50,6 +50,7 @@ Run these commands from the repository root. Lima owns the VM lifecycle; Provisi
 | Authorize T3 Connect and install its persistent guest service | `./enroll t3` |
 | Authorize the Salesforce Dev Hub User inside the guest | `./enroll salesforce` |
 | Authorize Jira and Confluence through Teamwork Graph | `./enroll twg` |
+| Authorize Sentry CLI inside the guest | `./enroll sentry` |
 | Open a guest shell | `limactl shell proteus` |
 | Stop Proteus | `limactl stop proteus` |
 | Delete a stopped Proteus VM | `limactl delete proteus` |
@@ -66,6 +67,7 @@ Create, start, and provision the VM before first use. On later days, start it an
 ./enroll t3 proteus-acceptance-example
 ./enroll salesforce proteus-acceptance-example
 ./enroll twg proteus-acceptance-example
+./enroll sentry proteus-acceptance-example
 ```
 
 ## Git identity
@@ -96,6 +98,8 @@ If Salesforce was enrolled, delete scratch orgs you no longer need with `sf org 
 
 If Teamwork Graph was enrolled, run `twg logout` inside the guest before deletion and check for revocation failures. If it has already been deleted, revoke the TWG grant through your Atlassian account or ask an organization administrator to revoke TWG sessions. See [Teamwork Graph Enrollment](./credentials.md#teamwork-graph).
 
+If Sentry was enrolled, run `sentry auth logout` inside the guest before deletion, then revoke the authorization in Sentry under **User Settings → Account → Authorized Applications**. Logout alone does not revoke it. See [Sentry Enrollment](./credentials.md#sentry).
+
 After preserving anything you need, run:
 
 ```bash
@@ -110,6 +114,7 @@ limactl start proteus
 ./enroll t3
 ./enroll salesforce
 ./enroll twg
+./enroll sentry
 limactl shell proteus
 ```
 

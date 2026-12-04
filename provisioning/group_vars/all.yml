@@ -72,6 +72,9 @@ salesforce_cli_dir: "{{ ansible_facts.user_dir }}/.local/share/proteus/salesforc
 twg_distribution_url: https://teamwork-graph.atlassian.com/cli
 twg_install_dir: "{{ ansible_facts.user_dir }}/.local/share/proteus/twg"
 
+sentry_release_url: https://api.github.com/repos/getsentry/cli/releases/latest
+sentry_install_dir: "{{ ansible_facts.user_dir }}/.local/share/proteus/sentry"
+
 managed_dotfiles_dir: "{{ ansible_facts.user_dir }}/.local/share/proteus/dotfiles"
 
 docker_packages:

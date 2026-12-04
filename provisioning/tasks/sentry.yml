@@ -1,0 +1,96 @@
+---
+# Sentry's agent-oriented `sentry` CLI (getsentry/cli), not the legacy `sentry-cli`.
+# Its curl installer verifies nothing, so read the GitHub release directly and
+# check the binary against GitHub's SHA-256 asset digest.
+- name: Require the supported Sentry CLI guest platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Linux'
+      - ansible_facts.architecture == 'aarch64'
+    fail_msg: Sentry CLI requires the Linux ARM64 guest.
+
+- name: Read the current Sentry CLI release
+  ansible.builtin.uri:
+    url: "{{ sentry_release_url }}"
+    return_content: true
+  register: sentry_release
+
+- name: Select the Linux ARM64 Sentry CLI binary
+  ansible.builtin.set_fact:
+    sentry_asset: >-
+      {{ sentry_release.json.assets | selectattr('name', 'equalto', 'sentry-linux-arm64') | first }}
+
+- name: Require a SHA-256 digest for the Sentry CLI binary
+  ansible.builtin.assert:
+    that:
+      - sentry_asset.digest is match('^sha256:[0-9a-f]{64}$')
+    fail_msg: The Sentry CLI release must provide a SHA-256 digest for the Linux ARM64 binary.
+
+- name: Create the Sentry CLI installation directory
+  ansible.builtin.file:
+    path: "{{ sentry_install_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Stage the Sentry CLI release
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: proteus-sentry-
+  register: sentry_staging
+
+- name: Verify and install Sentry CLI before activation
+  block:
+    - name: Download the verified Sentry CLI binary
+      ansible.builtin.get_url:
+        url: "{{ sentry_asset.browser_download_url }}"
+        dest: "{{ sentry_staging.path }}/sentry"
+        checksum: "{{ sentry_asset.digest }}"
+        mode: "0755"
+
+    # A separate configuration directory keeps the check away from credentials.
+    - name: Verify the candidate Sentry CLI launches
+      ansible.builtin.command:
+        argv:
+          - "{{ sentry_staging.path }}/sentry"
+          - --version
+      environment: >-
+        {{ managed_user_environment | combine({
+             'SENTRY_CONFIG_DIR': sentry_staging.path ~ '/config',
+             'SENTRY_CLI_NO_UPDATE_CHECK': '1',
+             'SENTRY_CLI_NO_TELEMETRY': '1'}) }}
+      changed_when: false
+
+    - name: Install the standalone Sentry CLI binary
+      ansible.builtin.copy:
+        src: "{{ sentry_staging.path }}/sentry"
+        dest: "{{ sentry_install_dir }}/sentry"
+        remote_src: true
+        mode: "0755"
+  always:
+    - name: Remove the Sentry CLI staging directory
+      ansible.builtin.file:
+        path: "{{ sentry_staging.path }}"
+        state: absent
+
+# Sentry CLI installs its embedded skills into existing agent roots. Create the
+# universal root first so a fresh guest gets the same result as a repeated run.
+- name: Create the universal agent skill directory
+  ansible.builtin.file:
+    path: "{{ ansible_facts.user_dir }}/.agents/skills"
+    state: directory
+    mode: "0755"
+
+- name: Install the official Sentry CLI agent skills
+  ansible.builtin.command:
+    argv:
+      - "{{ sentry_install_dir }}/sentry"
+      - cli
+      - setup
+      - --no-modify-path
+      - --no-completions
+      - --quiet
+  environment: >-
+    {{ managed_user_environment | combine({
+         'SENTRY_CLI_NO_UPDATE_CHECK': '1',
+         'SENTRY_CLI_NO_TELEMETRY': '1'}) }}
+  changed_when: true

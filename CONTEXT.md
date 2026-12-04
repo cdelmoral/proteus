@@ -64,6 +64,10 @@ _Avoid_: T3 login, provider enrollment
 The explicit authorization of Proteus to access Jira and Confluence through Teamwork Graph CLI using a VM-Local Credential for the owner's personal Atlassian identity.
 _Avoid_: Atlassian credential provisioning, agent account enrollment
 
+**Sentry Enrollment**:
+The explicit authorization of Proteus to read Sentry issues and events through Sentry CLI using a VM-Local Credential for the owner's personal Sentry identity.
+_Avoid_: Sentry token injection, sentry-cli login
+
 **AWS Credential Enrollment**:
 The explicit enrollment of a selected workload certificate and private key as Host-Injected Credentials for access to one isolated development AWS account.
 _Avoid_: AWS SSO login, credential provisioning, AWS key import

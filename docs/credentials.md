@@ -119,6 +119,24 @@ twg upkeep disable
 
 Before deleting the VM, run `twg logout` inside it. TWG attempts to revoke the OAuth token and removes the saved login; check any reported revocation failure. Logout leaves upkeep installed, so run `twg upkeep disable` if you are keeping the VM but no longer want the helper. If the VM has already been deleted or revocation failed, revoke TWG's grant through your [Atlassian connected apps](https://id.atlassian.com/manage-profile/apps), or ask an organization administrator to revoke TWG sessions. Account-level grant or organization-wide session revocation can affect other TWG installations. Deleting the VM alone does not revoke remote access. See [TWG authentication and logout](https://developer.atlassian.com/cloud/twg-cli/getting-started/how-authentication-works/) and [Atlassian's connected-app management guide](https://support.atlassian.com/security-and-access-policies/docs/manage-your-users-third-party-apps/).
 
+## Sentry
+
+After Provisioning, run this command from an interactive macOS terminal:
+
+```bash
+./enroll sentry
+```
+
+Sentry Enrollment authorizes your personal Sentry identity for the `sentry` CLI ([getsentry/cli](https://cli.sentry.dev)). This is not the legacy `sentry-cli` release tool. The CLI prints a verification URL and a short code. Open the URL in your macOS browser, confirm the code, choose the organization the agents should read, and approve access. The flow needs no localhost callback port forward, guest browser, API token, or 1Password. See [Sentry's device-flow guide](https://docs.sentry.io/api/guides/oauth/).
+
+The selected VM must already be running and provisioned. Enrollment checks `sentry auth whoami`, which asks Sentry's API. It logs in only if that check fails, and checks again after login. A working login is preserved. An expired or revoked one is replaced. Completion uses only that check; it does not read issues or probe projects.
+
+The Sentry CLI owns the VM-Local Credential and its refresh. It stores the credential in `~/.config/sentry/cli.db`, with the directory at 0700 and the file at 0600. The guest user and guest root can read it. Access tokens last 30 days. The CLI refreshes them when a command runs near expiry, so no upkeep helper is needed. The `sentry` launcher on the system PATH serves interactive shells and background services such as T3 without shell startup files. It disables the CLI's update check and telemetry. Credentials survive VM stops and Provisioning. A rebuild requires fresh enrollment. If authorization expires or is revoked, run `./enroll sentry` again. To switch to another organization, run `sentry auth login --force` inside the guest.
+
+The login requests the CLI's default OAuth scopes and inherits your Sentry permissions, which include writes. Agents are meant to use it read-only, and the managed `proteus-sentry` skill says so: list and view issues, events, and linked external issues; never resolve, assign, archive, merge, or comment; run Seer analysis only on request. This is guidance, not a technical restriction. No default organization or project is saved. The authorization covers only the organization you chose, and agents name `<org>/<project>` explicitly. Sentry's official `sentry-cli` agent skill, installed by Provisioning, covers the command details.
+
+Before deleting the VM, run `sentry auth logout` inside it. It removes only the local credentials. Then revoke the authorization in Sentry under **User Settings → Account → Authorized Applications**. Do the same if the VM has already been deleted. Deleting the VM alone does not revoke remote access. See [Sentry's OAuth guide](https://docs.sentry.io/product/partnership-platform/oauth-integration/). The [design note](./sentry-enrollment.md) records verified vendor behaviour.
+
 ## Salesforce
 
 After Provisioning, run this command from an interactive macOS terminal:

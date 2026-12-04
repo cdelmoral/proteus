@@ -8,11 +8,11 @@ readonly script_dir
 source "${script_dir}/lib/config.sh"
 
 usage() {
-  printf 'Usage: %s {github|claude|codex|t3|salesforce|twg|aws} [instance-name]\n' "${0##*/}" >&2
+  printf 'Usage: %s {github|claude|codex|t3|salesforce|twg|sentry|aws} [instance-name]\n' "${0##*/}" >&2
 }
 
 if [[ $# -lt 1 || $# -gt 2 ||
-  ( "$1" != github && "$1" != claude && "$1" != codex && "$1" != t3 && "$1" != salesforce && "$1" != twg && "$1" != aws ) ||
+  ( "$1" != github && "$1" != claude && "$1" != codex && "$1" != t3 && "$1" != salesforce && "$1" != twg && "$1" != sentry && "$1" != aws ) ||
   ( $# -eq 2 && ( -z "$2" || "$2" == -* ) ) ]]; then
   usage
   exit 2
@@ -66,6 +66,8 @@ elif [[ ! -t 0 || ! -t 1 ]]; then
     printf 'Salesforce Credential Enrollment requires an interactive terminal for input and output.\n' >&2
   elif [[ "$tool" == twg ]]; then
     printf 'Teamwork Graph Enrollment requires an interactive terminal for input and output.\n' >&2
+  elif [[ "$tool" == sentry ]]; then
+    printf 'Sentry Enrollment requires an interactive terminal for input and output.\n' >&2
   elif [[ "$tool" == codex ]]; then
     printf 'Codex Credential Enrollment requires an interactive terminal for input and output.\n' >&2
   else
@@ -132,6 +134,26 @@ if [[ "$tool" == twg ]]; then
   fi
 
   printf "Enrolled Teamwork Graph in Lima instance '%s'.\n" "$instance"
+  exit 0
+fi
+
+if [[ "$tool" == sentry ]]; then
+  # HOME must expand in the guest. The helper owns login and verification.
+  # shellcheck disable=SC2016
+  if ! limactl shell --tty=false --start=false "$instance" sh -c \
+    'test -x "$HOME/.local/bin/sentry" && test -x "$HOME/.local/share/proteus/sentry/sentry" && test -x "$HOME/.local/bin/proteus-enroll-sentry"' >/dev/null 2>&1; then
+    printf "Lima instance '%s' has not been provisioned with Sentry CLI. Run ./provision first.\n" "$instance" >&2
+    exit 1
+  fi
+
+  # shellcheck disable=SC2016
+  if ! limactl shell --tty=true --start=false "$instance" sh -c \
+    'exec "$HOME/.local/bin/proteus-enroll-sentry"'; then
+    printf "Sentry Enrollment failed for Lima instance '%s'. A working login was not replaced.\n" "$instance" >&2
+    exit 1
+  fi
+
+  printf "Enrolled Sentry in Lima instance '%s'.\n" "$instance"
   exit 0
 fi
 

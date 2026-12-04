@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ! -t 0 || ! -t 1 ]]; then
+  printf 'Sentry Enrollment requires an interactive terminal for input and output.\n' >&2
+  exit 1
+fi
+
+readonly sentry="${HOME}/.local/bin/sentry"
+
+# whoami asks the API, so a revoked or expired login fails here; `auth status`
+# succeeds for any stored token. Without a terminal on stdin, the CLI never
+# starts its own interactive login.
+authenticated() {
+  "$sentry" auth whoami </dev/null >/dev/null 2>&1
+}
+
+if ! authenticated; then
+  printf 'Open the verification URL in your macOS browser, confirm the code, and authorize your personal Sentry account for the organization the agents should read.\n'
+  "$sentry" auth login --force
+  if ! authenticated; then
+    printf 'Sentry CLI could not confirm authentication. Run sentry auth whoami inside the guest, then retry enrollment.\n' >&2
+    exit 1
+  fi
+fi
