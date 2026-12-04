@@ -46,6 +46,7 @@ Run these commands from the repository root. Lima owns the VM lifecycle; Provisi
 | Apply Provisioning | `./provision` |
 | Enroll GitHub access and commit signing | `./enroll github` |
 | Authorize Claude Code inside the guest | `./enroll claude` |
+| Authorize Codex CLI inside the guest | `./enroll codex` |
 | Authorize T3 Connect and install its persistent guest service | `./enroll t3` |
 | Authorize the Salesforce Dev Hub User inside the guest | `./enroll salesforce` |
 | Authorize Jira and Confluence through Teamwork Graph | `./enroll twg` |
@@ -61,6 +62,7 @@ Create, start, and provision the VM before first use. On later days, start it an
 ./provision proteus-acceptance-example
 ./enroll github proteus-acceptance-example
 ./enroll claude proteus-acceptance-example
+./enroll codex proteus-acceptance-example
 ./enroll t3 proteus-acceptance-example
 ./enroll salesforce proteus-acceptance-example
 ./enroll twg proteus-acceptance-example
@@ -104,6 +106,7 @@ limactl start proteus
 ./provision
 ./enroll github
 ./enroll claude
+./enroll codex
 ./enroll t3
 ./enroll salesforce
 ./enroll twg

@@ -44,7 +44,7 @@ patch. Automated release publishing is not required.
 
 Provisioning applies the Development Baseline: the software and non-secret configuration needed for development. It uses Ansible for system state and tools, then installs `dotfiles/home` as one opaque Managed Dotfiles collection with GNU Stow. Ansible does not manage each application's configuration separately.
 
-The Development Baseline includes command-line development tools, pinned language runtimes, Docker, GitHub CLI, Salesforce CLI, Teamwork Graph CLI, Neovim, Claude Code, OpenCode, T3 Code, and the Managed Dotfiles. Applications may download plugins or create caches and private state when first run after a rebuild.
+The Development Baseline includes command-line development tools, pinned language runtimes, Docker, GitHub CLI, Salesforce CLI, Teamwork Graph CLI, Neovim, Claude Code, Codex, OpenCode, T3 Code, and the Managed Dotfiles. Applications may download plugins or create caches and private state when first run after a rebuild.
 
 Project Node declarations, explicit installation, missing-version recovery, and rebuild behavior are described in [Node versions](./node-versions.md). Repeated Provisioning restores the pinned default without deleting additional installed project versions.
 
@@ -126,6 +126,8 @@ the manifest's detached GPG signature.
 Provisioning also registers the official Claude Code plugin marketplace and runs `claude plugin install mattpocock-skills@claude-plugins-official` as the guest user. The skills are installed at user scope for all projects. Installing this public plugin does not require Claude Code sign-in; run `./enroll claude` when you start using Claude Code.
 
 Provisioning installs `/etc/claude-code/managed-settings.json`, which disables independent background updates, Claude Code's commit `Co-Authored-By` trailer and pull request footer. It also sets `env.CLAUDE_CODE_ARTIFACT=1` so agents in the guest, including those launched by T3, can create Claude artifacts. Managed settings take precedence over user and project settings, so attribution cannot be re-enabled per project; edit the Provisioning task to change it.
+
+Provisioning installs a pinned [official Codex CLI package](https://github.com/openai/codex/releases) for Linux ARM64 under `/opt/proteus/codex/`, verifies its SHA-256 digest, and exposes `codex` through `/usr/local/bin` for interactive shells and background services. It runs independently of project Node versions. Provisioning leaves user credentials and configuration in place; run [Codex enrollment](./credentials.md#codex) to sign in.
 
 A rebuild does not restore VM-Local Credentials, Host-Injected Credentials, project repositories, uncommitted work, command history, caches, application state, or workspace state. Back up or publish work that must survive before deleting Proteus. Credential Enrollment and repository cloning happen again in the new guest.
 

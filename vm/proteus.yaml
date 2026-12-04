@@ -79,6 +79,7 @@ message: |
   Run Credential Enrollment from macOS for the tools you use, then enter the VM:
     ./enroll github
     ./enroll claude
+    ./enroll codex
     ./enroll t3
     ./enroll salesforce
     ./enroll twg
